@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FOO Bee</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FOO Bee"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0B2559"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0B2559;color:#0B2559;font:500 17.25px/1.4 Poppins,system-ui,Roboto,sans-serif}
+#root{position:fixed;inset:0;display:flex;flex-direction:column}
+.cap{background:#fff;flex:none}
+.top{padding:calc(18px + env(safe-area-inset-top)) 16px 36px;color:#fff;text-align:center;font-weight:600;font-size:23px;background:#0B2559;border-radius:0 0 0 72px}
+.under{flex:1;min-height:0;display:flex;flex-direction:column;background:#0B2559}
+.sheet{flex:1;min-height:0;overflow-y:auto;background:#fff;border-radius:0 72px 0 0;padding:36px 24px 24px;display:flex;flex-direction:column;gap:12px}
+.hero{flex:1 1 0;min-height:0;background:#0B2559}
+.art{height:100%;background:#fff;border-radius:0 0 72px 0;display:flex;align-items:center;justify-content:center;padding:12px}
+.art svg{width:100%;height:100%;max-width:330px;max-height:330px}
+.foot0{flex:none;background:#fff}
+.welcome{background:#0B2559;color:#fff;border-radius:72px 0 0 0;padding:40px 32px 24px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.welcome h2{font-size:25.3px;line-height:1.3}.welcome .muted{color:#C7D4F0;font-size:14.95px}
+.welcome .ver{display:block;margin-bottom:8px}.welcome .legal{text-wrap:balance;margin:14px 0 0;font-size:11.5px;line-height:1.7;color:#C7D4F0}
+.welcome .who{font-size:16.1px;color:#C7D4F0;margin-top:6px}.welcome .who b{display:block;color:#fff;font-size:18.4px;overflow-wrap:anywhere}
+.welcome button.out{background:transparent;color:#fff;border:1px solid #5B86E5;min-height:44px}
+.welcome input{text-align:center}.welcome button{background:#fff;color:#0B2559}.welcome .msg{color:#FFC2CC}
+@media (max-height:600px){.hero{display:none}.foot0{flex:1;overflow-y:auto;background:#0B2559}}
+h2{margin:0;font-size:29.9px}.muted{color:#4A5878;font-size:16.1px}
+label{font-size:14.95px;font-weight:600;color:#4A5878}
+input,select{width:100%;height:50px;border:1px solid #CBD8F0;border-radius:14px;background:#fff;padding:0 14px;font:600 18.4px system-ui,sans-serif;color:#0B2559;outline:none}
+input:focus,select:focus{border-color:#0B2559}
+button{font:600 18.4px system-ui,sans-serif;border:0;border-radius:16px;min-height:52px;background:#0B2559;color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:#0B2559}button:disabled{opacity:.5}
+.msg{min-height:20px;color:#B3213A;font-size:14.95px;text-align:center}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// The fixed shell: sign-in, then the screens are fetched from the server so they can change without a new APK.
+var API = window.BEE_API || 'https://script.google.com/macros/s/AKfycbywovml1cQFD9r1Q5NMvC5AcE33QLo0sqh8uzobJE2OaOS66G0gJ6qjbEF-qfn1IcqG/exec';
+// The sign-in is also kept in the phone's own app storage, so it stays until Sign out is pressed.
+var kept = window.BeeStore;
+var store = {
+  get: function (k) {
+    var v = '';
+    try { if (kept) v = kept.get(k) || '' } catch (e) {}
+    try { if (!v) { v = localStorage.getItem('bee_' + k) || ''; if (v && kept) kept.set(k, v) } } catch (e) {}   // carried over from 1.0.1
+    return v;
+  },
+  set: function (k, v) {
+    try { if (kept) kept.set(k, v) } catch (e) {}
+    try { localStorage.setItem('bee_' + k, v) } catch (e) {}
+  }
+};
+var root = document.getElementById('root');
+// When the keyboard opens the screen gets shorter: keep the box being typed in on screen.
+window.addEventListener('resize', function () {
+  var a = document.activeElement;
+  if (a && a.tagName === 'INPUT') setTimeout(function () { a.scrollIntoView({ block: 'nearest' }) }, 50);
+});
+function api(body) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .catch(function () { throw new Error('No internet connection') })
+    .then(function (r) { return r.json().catch(function () { throw new Error('Server did not answer') }) })
+    .then(function (j) {
+      if (j.ok) return j;
+      if (/^SESSION/.test(j.error)) { store.set('token', ''); login('Please sign in again') }
+      throw new Error(String(j.error).replace(/^SESSION:\s*/, ''));
+    });
+}
+var MSG = '<div class="msg" id="msg" role="alert"></div>';
+function frame(inner) { root.innerHTML = '<div class="cap"><div class="top">FOO Bee</div></div><div class="under"><div class="sheet">' + inner + MSG + '</div></div>' }
+var ART = '<svg  viewBox="0 0 330 330" role="img" aria-label="A vendor updating prices on a phone beside a basket of fish"><circle cx="165" cy="165" r="128" fill="#E8EFFB"/><path d="M62 74c-9-11-27 1-15 15l15 13 15-13c12-14-6-26-15-15z" fill="#5B86E5"/><rect x="214" y="72" width="88" height="56" rx="14" fill="#2F5FD0"/><path d="M232 126l-6 20 24-19z" fill="#2F5FD0"/><text x="258" y="111" text-anchor="middle" font-family="Poppins,sans-serif" font-size="30" font-weight="700" fill="#fff">₹</text><path d="M112 190q0-48 38-48t40 48l4 40h-84z" fill="#0B2559"/><circle cx="150" cy="112" r="28" fill="#F2B48F"/><path d="M122 108q2-34 34-30t24 30q-18-2-28-14q-10 14-30 14z" fill="#2B2A3A"/><path d="M126 178q14 36 54 24" fill="none" stroke="#F2B48F" stroke-width="14" stroke-linecap="round"/><rect x="178" y="178" width="24" height="40" rx="6" fill="#fff" stroke="#0B2559" stroke-width="4" transform="rotate(14 190 198)"/><path d="M110 230h92q24 0 30 22l12 46h-22l-14-44H110z" fill="#2F5FD0"/><path d="M112 250v48M190 252v46" stroke="#9DB3E0" stroke-width="9" stroke-linecap="round"/><path d="M38 252h72l-9 48H47z" fill="#5B86E5"/><path d="M44 248q18-24 40-6l14-10v30l-14-10q-22 18-40-4z" fill="#8FA6C9"/><circle cx="54" cy="245" r="3" fill="#0B2559"/><path d="M50 268v22M66 268v22M82 268v22" stroke="#0B2559" stroke-width="4" stroke-linecap="round"/><path d="M34 301h268" stroke="#C7D4F0" stroke-width="5" stroke-linecap="round"/></svg>';
+function welcome(inner, ver) { root.innerHTML = '<div class="hero"><div class="art">' + ART + '</div></div><div class="foot0"><div class="welcome">' + inner + MSG + '<p class="legal">' + (ver ? '<span class="ver">' + ver + '</span>' : '') + '© 2026 Bogati Capre LLP. All rights reserved.<br>FOO Bee is designed and developed by Bogati Capre LLP.</p></div></div>' }
+function $(id) { return document.getElementById(id) }
+function say(t) { if ($('msg')) $('msg').textContent = t }
+function busy(btn, p) { btn.disabled = true; say(''); p.catch(function (e) { say(e.message) }).then(function () { btn.disabled = false }) }
+
+function login(note) {
+  welcome('<h2>FOO Bee Vendor Desk</h2><div class="muted">Fresh prices, in a few taps</div>' +
+    '<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com" aria-label="Your email">' +
+    '<button id="go">Send login code</button>', 'FOO Bee Version 1.2.5 (web)');
+  $('email').value = store.get('email'); say(note || '');
+  $('go').onclick = function () {
+    var email = $('email').value.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return say('Enter your email');
+    busy($('go'), api({ a: 'code', email: email }).then(function () { codeStep(email) }));
+  };
+}
+function codeStep(email) {
+  frame('<h2>Enter the code</h2><div class="muted" id="to"></div>' +
+    '<input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6-digit code" style="letter-spacing:8px;text-align:center;font-size:27.6px">' +
+    '<button id="go">Sign in</button><button class="ghost" id="back">Use another email</button>');
+  $('to').textContent = 'We emailed a 6-digit code to ' + email;
+  $('back').onclick = function () { login() };
+  $('go').onclick = function () {
+    busy($('go'), api({ a: 'verify', email: email, code: $('code').value.replace(/\D/g, '') }).then(function (j) {
+      store.set('token', j.token); store.set('email', j.email); openScreens();
+    }));
+  };
+}
+var TITLE = '<h2>FOO Bee Vendor Desk</h2><div class="muted">Fresh prices, in a few taps</div>';
+function openScreens() {
+  welcome(TITLE + '<div class="who">Opening…</div>');
+  api({ a: 'ui', token: store.get('token') }).then(function (j) { store.set('ui', j.html); run(j.html) })
+    .catch(function (e) {
+      if (!store.get('token')) return;
+      if (store.get('ui')) return run(store.get('ui'));
+      welcome(TITLE + '<button id="go">Try again</button><button class="out" id="leave">Sign out</button>'); say(e.message);
+      $('go').onclick = openScreens; $('leave').onclick = function () { window.BEE.signOut() };
+    });
+}
+function run(html) {
+  root.innerHTML = html;
+  Array.prototype.forEach.call(root.querySelectorAll('script'), function (old) {
+    var s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s);
+  });
+}
+window.BEE = {
+  call: function (fn, args) { return api({ a: 'call', token: store.get('token'), fn: fn, args: args || [] }).then(function (j) { return j.r }) },
+  email: function () { return store.get('email') },
+  signOut: function () {
+    var t = store.get('token'); store.set('token', ''); store.set('ui', '');
+    api({ a: 'logout', token: t }).catch(function () {}); login('Signed out');
+  }
+};
+window.appBack = function () { return !!(window.beeBack && window.beeBack()) };
+store.get('token') ? openScreens() : login();
+</script>
+</body>
+</html>
